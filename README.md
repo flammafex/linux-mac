@@ -1,17 +1,21 @@
 # linux-mac
 
-Custom Linux kernel for the Mac Pro 6,1 (Late 2013): the infamous "Trash Can". CachyOS-based with BORE scheduler, built-in drivers, embedded GPU firmware — boots to desktop with no initramfs required.
+Custom Linux kernel for the Mac Pro 6,1 (Late 2013), with the BORE scheduler, built-in drivers, and embedded GPU firmware.
 
 ## What This Is
 
-A kernel config and PKGBUILD targeting Mac Pro 6,1 hardware, with official Linux 7.3 as the project default. The BORE and AMDGPU patches apply to 7.3; package preparation and a repeat `olddefconfig` preserve the critical built-in drivers. The `linux-macpro61` 7.3-1 kernel and headers packages built successfully. A CachyOS MacPro ArchISO containing 7.3-1 was live-booted on a Mac Pro 6,1; `uname -r` reported `7.3.0-macpro61`.
+The `linux-macpro61` Arch package targets [Linux 7.4](https://lwn.net/Articles/1115143/). Linux 7.4 has not been boot-tested on a Mac Pro 6,1; the hardware results below are from earlier kernels.
+
+### Previous hardware validation: Linux 7.3
+
+The `linux-macpro61` 7.3-1 kernel and headers packages built successfully. A CachyOS MacPro ArchISO containing 7.3-1 was live-booted on a Mac Pro 6,1; `uname -r` reported `7.3.0-macpro61`.
 
 On that live ISO, both FirePro D700 GPUs (Tahiti, PCI `1002:6798`) bound to `amdgpu`; OpenGL direct rendering used accelerated Mesa `radeonsi` 26.2.4 for the default GPU and with `DRI_PRIME=1`. The `enp11s0` BCM57762 bound to `tg3`, linked, and passed 5/5 pings to `1.1.1.1`; `enp12s0` was `NO-CARRIER` and not tested. CS4208 analog and HDMI audio enumerated, but audible playback was not reported. NVMe advertised discard; xHCI exposed a USB 3 root hub, with attached storage operating at 480M (no USB 3 device-speed test). The BCM4360 Wi-Fi bound to `bcma-pci-bridge`, but wireless connectivity was not tested. `vulkaninfo` found no drivers because this ISO lacked `vulkan-radeon`; a sibling ISO profile now includes it for a future, not-yet-tested rebuild. The ISO's `macfanctld` reported `failed`; this was traced to old preflight/daemon expectations for a legacy sysfs path, not the installed-system service status. These are live-ISO observations on the tested D700 system, not comprehensive 7.3 validation; the hardware table describes prior-baseline experience.
 
-The installed Mac Pro 6,1 now runs `linux-macpro61` 7.3-1 (`uname -r`: `7.3.0-macpro61`). With `macpro61-support` 1-11 and `macfanctld` 0.6-5 installed, `macfanctld.service` is active/running; applesmc reports `pwm1_enable=2` (AUTO), `fan1_min=1327`, and `fan1_input=1327` RPM. This installed-system fan result supersedes the older live ISO's failed service observation. An ISO containing the updated fan packages has not yet been verified on hardware.
+On the installed Mac Pro 6,1 with `linux-macpro61` 7.3-1 (`uname -r`: `7.3.0-macpro61`), `macpro61-support` 1-11, and `macfanctld` 0.6-5, `macfanctld.service` was active/running; applesmc reported `pwm1_enable=2` (AUTO), `fan1_min=1327`, and `fan1_input=1327` RPM. This supersedes the older live ISO's failed service observation. See also the [7.3-2 warning and startup diagnostics](docs/7.3-2-warning-triage.md).
 
 - **All GPU variants** — D300 (Pitcairn), D500 (Tahiti), D700 (Tahiti XT), firmware baked in
-- **CachyOS performance** — BORE scheduler, BBR3 congestion control, `-march=ivybridge -O3`
+- **Performance tuning** — BORE scheduler, upstream BBR available, `-march=ivybridge -O3`
 - **KVM built-in** — run macOS Monterey in QEMU
 - **NVMe + TRIM** — aftermarket NVMe drives work out of the box
 
@@ -42,7 +46,8 @@ Before replacing an installed kernel, verify an independently bootable fallback 
 git clone https://github.com/flammafex/linux-mac.git
 cd linux-mac/packaging/arch
 makepkg -s
-sudo pacman -U linux-macpro61-*.pkg.tar.zst
+sudo pacman -U linux-macpro61-7.4-1-x86_64.pkg.tar.zst \
+  linux-macpro61-headers-7.4-1-x86_64.pkg.tar.zst
 sudo poweroff  # Apple EFI needs cold boot — never reboot when switching kernels
 ```
 
@@ -50,12 +55,14 @@ sudo poweroff  # Apple EFI needs cold boot — never reboot when switching kerne
 
 **Always power off (not reboot) when switching kernels.** Apple EFI needs a cold boot to reinitialize the GPU.
 
-## CachyOS Patches
+## Arch Package Patches
 
 - **BORE** — Burst-Oriented Response Enhancer scheduler
-- **BBR3** — Google TCP congestion control v3
-- **CachyOS tweaks** — kernel optimizations
-- **HDMI improvements** — display fixes
+- **AMDGPU SI DPM** — GPU performance-state fix for Mac Pro 6,1
+
+Linux 7.4 [reverted the conflicting Cirrus CS4208 quirk](https://git.kernel.org/linus/d1a1f361e08311f6d9a4aea2da2d1bcb3891f4ef), so the 7.3 headphone-jack patch is no longer carried.
+
+The standalone `scripts/build.sh MacPro6,1` uses the model config and its own patch directory. Use the Arch package recipe for the patch stack above and firmware staging.
 
 ## Documentation
 
@@ -71,6 +78,7 @@ sudo poweroff  # Apple EFI needs cold boot — never reboot when switching kerne
 |--------|-----------|
 | Done | Build Linux 7.3 kernel and headers packages |
 | Done | Live-boot CachyOS MacPro ArchISO with 7.3-1 on Mac Pro 6,1 (`uname -r`: `7.3.0-macpro61`) |
+| Pending | Cold-boot Linux 7.4 on a Mac Pro 6,1 and check GPU, audio jack, wired and wireless networking, and fans |
 | In progress | Verify Vulkan with the updated ISO, second NIC, and audio playback; updated ISO not yet boot-tested |
 | Done | All GPU variants, verified against lspci |
 | Done | KVM + macOS Monterey virtualization |

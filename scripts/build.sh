@@ -1,12 +1,12 @@
 #!/bin/bash
 # linux-mac: Universal kernel build script
 # Usage: ./build.sh <model> [kernel-version]
-# Example: ./build.sh MacPro6,1 7.3
+# Example: ./build.sh MacPro6,1 7.4
 
 set -euo pipefail
 
 MODEL="${1:?Usage: $0 <model> [kernel-version]}"
-KVER="${2:-7.3}"
+KVER="${2:-7.4}"
 KVER_MAJOR="${KVER%%.*}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -40,10 +40,16 @@ mkdir -p "$BUILD_DIR"
 
 # Download kernel source if not present
 TARBALL="linux-${KVER}.tar.xz"
+SOURCE_URL="https://cdn.kernel.org/pub/linux/kernel/v${KVER_MAJOR}.x/$TARBALL"
+if [[ $KVER == 7.4 ]]; then
+    # The final tag is available ahead of the kernel.org tarball.
+    TARBALL="linux-${KVER}.tar.gz"
+    SOURCE_URL="https://codeload.github.com/torvalds/linux/tar.gz/refs/tags/v${KVER}"
+fi
 if [ ! -f "$BUILD_DIR/$TARBALL" ]; then
     echo "[1/5] Downloading kernel ${KVER}..."
-    wget -P "$BUILD_DIR" \
-        "https://cdn.kernel.org/pub/linux/kernel/v${KVER_MAJOR}.x/$TARBALL"
+    wget -O "$BUILD_DIR/$TARBALL.part" "$SOURCE_URL"
+    mv "$BUILD_DIR/$TARBALL.part" "$BUILD_DIR/$TARBALL"
 else
     echo "[1/5] Kernel source already downloaded."
 fi
@@ -61,9 +67,11 @@ echo "[3/5] Applying config for $MODEL..."
 cp "$CONFIG_DIR/config" "$SRC_DIR/.config"
 
 # Apply patches
-if [ -d "$CONFIG_DIR/patches" ] && [ "$(ls -A "$CONFIG_DIR/patches" 2>/dev/null)" ]; then
+shopt -s nullglob
+patches=("$CONFIG_DIR/patches/"*.patch)
+if ((${#patches[@]})); then
     echo "     Applying patches..."
-    for patch in "$CONFIG_DIR/patches"/*.patch; do
+    for patch in "${patches[@]}"; do
         echo "     - $(basename "$patch")"
         (cd "$SRC_DIR" && patch -Np1 < "$patch")
     done

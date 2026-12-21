@@ -2,9 +2,9 @@
 # linux-mac: Custom kernel for Mac Pro 6,1
 
 pkgbase=linux-macpro61
-pkgver=7.3
-pkgrel=2
-pkgdesc='Custom Linux kernel for Mac Pro 6,1 — CachyOS base, BORE scheduler, built-in drivers'
+pkgver=7.4
+pkgrel=1
+pkgdesc='Custom Linux kernel for Mac Pro 6,1 — BORE scheduler and built-in drivers'
 url='https://github.com/wolffcatskyy/linux-mac'
 arch=(x86_64)
 license=(GPL-2.0-only)
@@ -29,25 +29,19 @@ options=(
     !strip
 )
 
-# Kernel source + our config
-_major=${pkgver%%.*}
-_minor=${pkgver#*.}
-_minor=${_minor%%.*}
-_srcver=${_major}.${_minor}
+# Use Linus's final release tag; the kernel.org tarball was not yet available.
 _srcname=linux-${pkgver}
 source=(
-    "https://www.kernel.org/pub/linux/kernel/v${_major}.x/${_srcname}.tar.xz"
+    "${_srcname}.tar.gz::https://codeload.github.com/torvalds/linux/tar.gz/refs/tags/v${pkgver}"
     "config"
     "0001-bore.patch"
     "0002-macpro61-amdgpu-si-dpm-performance.patch"
-    "0003-al-sa-hda-cs420x-fix-MacPro61-jack-detect.patch"
 )
 
-sha256sums=('87363c24f10e06321eb362765521094e94471f6bff8bce2d6b3e40f39f004953'
+sha256sums=('4e74abad1357a91c265a5ee549d31bb04f79cd80da05d01ab74a490b8e848470'
             '428c65895a0c5cb18df329379c3cc493da42c5cbfd636433aa21d781c7836eec'
-            'f9213db6375a821977adacba1f7071a3d87bf5d3778550c1a1177a1606612fc9'
-            '0eaf6106010e0324cf4e29821c86bb15ab762bcd588cc59551c12a6ac24ca929'
-            'b2070dd9bd54c60a33808aab2ce7470fe0377d5c16dbbc6adebf2aa953d3043f')
+            '0b950e12fdb424784c38b5c26483931e599cccda36b1c03b8ba64731ffe6f972'
+            '0eaf6106010e0324cf4e29821c86bb15ab762bcd588cc59551c12a6ac24ca929')
 
 export KBUILD_BUILD_HOST=macpro61
 export KBUILD_BUILD_USER=linux-mac
@@ -116,7 +110,7 @@ prepare() {
         src="${src%.zst}"
         [[ $src = *.patch ]] || continue
         echo "Applying patch $src..."
-        patch -Np1 < "$srcdir/$src"
+        patch -Np1 --fuzz=0 < "$srcdir/$src"
     done
 
 

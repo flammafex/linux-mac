@@ -34,6 +34,7 @@ pkg/
 
 # Kernel source tarballs (downloaded by makepkg)
 packaging/arch/linux-*.tar.xz
+packaging/arch/linux-*.tar.gz
 packaging/arch/linux-*.tar.sign
 
 # VM disk images (too large for git)

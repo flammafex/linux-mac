@@ -20,13 +20,9 @@
 
 ## Performance Patches
 
-These notes distinguish the historical CachyOS 7.2 baseline from observed Linux 7.3 live-ISO results. The BORE and AMDGPU patches apply to 7.3; package preparation and a repeat `olddefconfig` preserve the critical built-in drivers. The `linux-macpro61` 7.3-1 kernel and headers packages built successfully. A CachyOS MacPro ArchISO booted on a Mac Pro 6,1 (`uname -r`: `7.3.0-macpro61`). This does not mean the CachyOS patch set was refreshed wholesale for 7.3.
+The Arch package targets Linux 7.4. It carries BORE and a Mac Pro-specific GPU patch, not the entire CachyOS patch set. Upstream BBR is available; the archived BBR3 patch is disabled. The local CS4208 headphone-jack patch is no longer needed after [the upstream revert](https://git.kernel.org/linus/d1a1f361e08311f6d9a4aea2da2d1bcb3891f4ef) of the conflicting MacBookAir quirk.
 
-- **BORE** scheduler (Burst-Oriented Response Enhancer)
-- **BBR3** TCP congestion control
-- CachyOS kernel tweaks and fixes
-- HDMI improvements
-- **BORE 6.8.0 forward-port** — the original forward-port targeted 7.2-rc5, with `fair.c` hunks realigned to 7.2.6 and the `update_curr` hook inside the `entity_is_task()` guard. The carried patch has been adjusted to apply to 7.3; `fair.o` and `bore.o` compiled in a patched scratch tree. This is a targeted port, not a wholesale CachyOS patch refresh. Do not replace it with the upstream CachyOS 7.2 patch, which has the stale hunks.
+- **BORE 6.8.0 forward-port** — the original forward-port targeted 7.2-rc5, with the `update_curr` hook inside the `entity_is_task()` guard. Use the carried patch under `packaging/arch/`, not the archived 7.2 patch.
 - **DRM_GUD disabled** — unneeded USB-display driver trips clang `_FORTIFY_SOURCE` on `gud_connector.c`; re-enable only with an upstream fix
 
 ## GPU Details
@@ -41,12 +37,12 @@ The D700 is based on AMD's Tahiti XT GPU (same silicon as the Radeon HD 7970). I
 
 ## Hardware Compatibility Matrix
 
-The matrix below records prior experience with the 7.2-based kernel and should not be read as 7.3 results. Observed 7.3 live-ISO results are listed separately below.
+The matrix below records prior experience with the 7.2-based kernel. The 7.3 results are listed separately; neither is a hardware test of Linux 7.4.
 
 ### Linux 7.3 Live-ISO Observations
 
 - **Ethernet:** BCM57762 NICs bound to `tg3`; `enp11s0` linked and passed 5/5 pings to `1.1.1.1`. `enp12s0` was `NO-CARRIER`, not tested.
-- **Audio:** CS4208 analog and HDMI devices enumerated; audible playback was not reported. Upstream v7.3 commit `82cfab6a5262` (MacBookAir 7,2 CS4208 quirk keyed on shared PCI SSID `8086:7270`) shadows the Mac Pro 6,1 codec-SSID quirk, so the inverted headphone jack sense is lost and headphones report as unplugged. `0003-al-sa-hda-cs420x-fix-MacPro61-jack-detect.patch` matches the Mac Pro entry by codec SSID via `HDA_CODEC_QUIRK()` to restore it.
+- **Audio:** CS4208 analog and HDMI devices enumerated; audible playback was not reported. In 7.3, the MacBookAir 7,2 CS4208 quirk (`82cfab6a5262`, keyed on shared PCI SSID `8086:7270`) shadowed the Mac Pro 6,1 codec-SSID quirk, so headphones reported as unplugged. The 7.3-2 package carried a local workaround.
 - **Wi-Fi:** BCM4360 bound to `bcma-pci-bridge`; wireless connectivity was not reported.
 - **Storage/USB:** NVMe advertised discard. An xHCI USB 3 root hub was present; attached storage ran at 480M, with no USB 3 speed test.
 - **Thermal:** `applesmc` reported fan speed of 791 RPM and thermal telemetry; `macfanctld` returned `failed` from `systemctl is-active`.
@@ -55,7 +51,7 @@ The matrix below records prior experience with the 7.2-based kernel and should n
 
 ### Installed-System Update
 
-The installed Mac Pro 6,1 now runs `linux-macpro61` 7.3-1 (`uname -r`: `7.3.0-macpro61`). With `macpro61-support` 1-11 and `macfanctld` 0.6-5 installed, `macfanctld.service` is active/running. Sysfs reports `pwm1_enable=2` (AUTO), `fan1_min=1327`, and `fan1_input=1327` RPM. This supersedes the earlier live ISO's failed `macfanctld` result, caused by old preflight/daemon expectations for a legacy sysfs path. An ISO containing these updated fan packages has not yet been boot-tested.
+On the installed Mac Pro 6,1 with `linux-macpro61` 7.3-1 (`uname -r`: `7.3.0-macpro61`), `macpro61-support` 1-11, and `macfanctld` 0.6-5, `macfanctld.service` was active/running. Sysfs reported `pwm1_enable=2` (AUTO), `fan1_min=1327`, and `fan1_input=1327` RPM. This supersedes the earlier live ISO's failed `macfanctld` result, caused by old preflight/daemon expectations for a legacy sysfs path.
 
 | Feature | Status | Notes |
 |---------|--------|-------|
